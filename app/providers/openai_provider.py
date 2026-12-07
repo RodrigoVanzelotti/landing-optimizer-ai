@@ -94,13 +94,33 @@ class OpenAIProvider(LLMProvider):
                     "original_value": "string or null",
                     "expected_impact": "string or null",
                     "risk_level": "low|medium|high",
+                    "kpi_keys": ["exact key from METRICS.kpis, 1 to 6 unique keys"],
+                    "design_context": {
+                        "selector": "exact selector from PAGE_MAP",
+                        "observation": "string",
+                    },
                 }
             ],
         }
+        metrics = dict(data.metrics)
+        for key, limit in (("kpis", 32), ("sections", 6)):
+            values = metrics.get(key)
+            if isinstance(values, list):
+                metrics[key] = values[:limit]
+
         return (
-            "Analyze this landing page and return CRO suggestions.\n\n"
+            "Write all suggestion text in Brazilian Portuguese. In each detail, state the "
+            "previous and current values when previousValue is numeric, then explain what the "
+            "change suggests for the visitor and what the experiment would test. Express ratio "
+            "differences in percentage points. Prefer a relevant comparable KPI. When there is "
+            "none, explain why the comparison is unavailable based on the provided data. Never "
+            "invent a baseline or judge a value from the percentage alone. Cite exact keys from "
+            "METRICS.kpis. Describe site-wide metrics as site-wide. Relate them to a specific "
+            "observed element only as a hypothesis. In design_context.observation, explain how "
+            "the element's content or placement might affect the visitor's decision. Set "
+            "design_context to null when no relevant element is present.\n\n"
             f"PAGE_MAP:\n{json.dumps(data.page_map)[:6000]}\n\n"
-            f"METRICS:\n{json.dumps(data.metrics)[:3000]}\n\n"
+            f"METRICS:\n{json.dumps(metrics, ensure_ascii=False)}\n\n"
             f"BRAND_GUARDRAILS:\n{json.dumps(data.guardrails)[:2000]}\n\n"
             f"Respond ONLY with JSON of this shape:\n{json.dumps(schema)}"
         )

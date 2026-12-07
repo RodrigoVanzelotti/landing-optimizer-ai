@@ -11,6 +11,11 @@ SuggestionKind = Literal[
 RiskLevel = Literal["low", "medium", "high"]
 
 
+class DesignContext(BaseModel):
+    selector: str = Field(min_length=1, max_length=256)
+    observation: str | None = Field(default=None, max_length=2000)
+
+
 class AnalyzeInput(BaseModel):
     site_id: str = Field(alias="siteId")
     page_map: dict[str, Any] = Field(default_factory=dict, alias="pageMap")
@@ -29,6 +34,8 @@ class Suggestion(BaseModel):
     original_value: str | None = Field(default=None, serialization_alias="originalValue")
     expected_impact: str | None = Field(default=None, serialization_alias="expectedImpact")
     risk_level: RiskLevel = Field(default="low", serialization_alias="riskLevel")
+    kpi_keys: list[str] | None = Field(default=None, max_length=6, serialization_alias="kpiKeys")
+    design_context: DesignContext | None = Field(default=None, serialization_alias="designContext")
 
     model_config = {"populate_by_name": True}
 
